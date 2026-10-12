@@ -21,21 +21,22 @@ import "./App.css";
 // CLOUDINARY SETTINGS
 // ======================
 const CLOUD_NAME = "wumiqaqs";
-const UPLOAD_PRESET = "family_photos"; // the preset you created
+const UPLOAD_PRESET = "family_photos";
 
 const ADMIN_EMAIL = "georgysajanthysseril@gmail.com";
 
 const branches = [
-  { id: 1, name: "Branch 1", symbol: "🌳" },
-  { id: 2, name: "Branch 2", symbol: "🌿" },
-  { id: 3, name: "Branch 3", symbol: "🍃" },
-  { id: 4, name: "Branch 4", symbol: "🌱" },
+  { id: 1, name: "Thysseril", symbol: "🌳" },
+  { id: 2, name: "Manakalam", symbol: "🌿" },
+  { id: 3, name: "Methikalam", symbol: "🍃" },
+  { id: 4, name: "PathiParambil", symbol: "🌱" },
 ];
 
 const emptyForm = {
   name: "",
   branch: "1",
   division: "1",
+  generation: "1",
   dob: "",
   phone: "",
   email: "",
@@ -110,7 +111,7 @@ async function uploadToCloudinary(file) {
   }
 
   const data = await response.json();
-  return data.secure_url; // This is the photo URL we will save
+  return data.secure_url;
 }
 
 export default function App() {
@@ -177,6 +178,7 @@ export default function App() {
       ...emptyForm,
       branch: String(branch),
       division: String(division),
+      generation: "1",
     });
     setPhoto(null);
     setPhotoData("");
@@ -191,6 +193,7 @@ export default function App() {
       ...member,
       branch: String(member.branch),
       division: String(member.division),
+      generation: String(member.generation || 1),
     });
     setPhoto(null);
     setPhotoData(member.photoURL || "");
@@ -208,7 +211,6 @@ export default function App() {
     try {
       let photoURL = editing?.photoURL || "";
 
-      // Upload new photo to Cloudinary if selected
       if (photo) {
         const compressed = await compressImage(photo);
         photoURL = await uploadToCloudinary(compressed);
@@ -218,6 +220,7 @@ export default function App() {
         ...form,
         branch: Number(form.branch),
         division: Number(form.division),
+        generation: Number(form.generation),
         photoURL,
         updatedAt: new Date().toISOString(),
       };
@@ -348,6 +351,9 @@ export default function App() {
         </button>
 
         <div className="nav-actions">
+          <button className="secondary" onClick={() => setPage({ type: "tree" })}>
+            🌳 Family Tree
+          </button>
           {isAdmin && <span className="admin-label">Admin</span>}
           <button className="secondary" onClick={() => signOut(auth)}>
             Sign out
@@ -356,7 +362,7 @@ export default function App() {
       </header>
 
       <main className="container">
-        {page.type === "home" ? (
+        {page.type === "home" && (
           <section className="hero">
             <p className="eyebrow">OUR FAMILY · OUR HERITAGE</p>
             <h1>
@@ -380,27 +386,33 @@ export default function App() {
               </span>
             </div>
           </section>
-        ) : (
+        )}
+
+        {page.type === "branch" && (
           <section className="page-heading">
             <button
               className="back"
-              onClick={() =>
-                setPage(
-                  page.type === "division"
-                    ? { type: "branch", branch: page.branch }
-                    : { type: "home" }
-                )
-              }
+              onClick={() => setPage({ type: "home" })}
             >
               ← Back
             </button>
 
             <p className="eyebrow">THYSSERIL FAMILY</p>
-            <h1>
-              {page.type === "branch"
-                ? `Branch ${page.branch}`
-                : `Branch ${page.branch} · Division ${page.division}`}
-            </h1>
+            <h1>Branch {page.branch}</h1>
+          </section>
+        )}
+
+        {page.type === "division" && (
+          <section className="page-heading">
+            <button
+              className="back"
+              onClick={() => setPage({ type: "branch", branch: page.branch })}
+            >
+              ← Back
+            </button>
+
+            <p className="eyebrow">THYSSERIL FAMILY</p>
+            <h1>Branch {page.branch} · Division {page.division}</h1>
           </section>
         )}
 
@@ -466,89 +478,178 @@ export default function App() {
           </section>
         )}
 
-        <section className="section">
-          <div className="section-title">
-            <div>
-              <h2>
-                {page.type === "division"
-                  ? "Division members"
-                  : page.type === "branch"
-                  ? "Branch members"
-                  : "Our family members"}
-              </h2>
-              <p className="subheading">Search and view family profiles.</p>
+        {/* ========== FAMILY TREE VIEW ========== */}
+        {page.type === "tree" && (
+          <section className="section">
+            <div className="section-title">
+              <div>
+                <button className="back" onClick={() => setPage({ type: "home" })}>
+                  ← Back to home
+                </button>
+                <h2>Thysseril Family Tree</h2>
+                <p className="subheading">Hierarchical view organized by Branch, Division, and Generation (1–7).</p>
+              </div>
             </div>
 
-            {isAdmin && (
-              <button className="primary add-button" onClick={() => openAdd()}>
-                + Add member
-              </button>
-            )}
-          </div>
+            <div className="tree-container" style={{ display: "flex", flexDirection: "column", gap: "30px", marginTop: "20px" }}>
+              {branches.map((branchObj) => {
+                const branchMembers = members.filter((m) => Number(m.branch) === branchObj.id);
+                
+                return (
+                  <div key={branchObj.id} className="tree-branch-card" style={{ background: "#f9f9f9", padding: "20px", borderRadius: "12px", border: "1px solid #e0e0e0" }}>
+                    <h3 style={{ fontSize: "1.4rem", marginBottom: "10px" }}>
+                      {branchObj.symbol} {branchObj.name} Branch
+                    </h3>
+                    <p style={{ color: "#666", marginBottom: "15px" }}>{branchMembers.length} Total Members</p>
 
-          <input
-            className="search"
-            placeholder="Search family members..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+                    {Array.from({ length: 7 }, (_, i) => i + 1).map((divNum) => {
+                      const divMembers = branchMembers.filter((m) => Number(m.division) === divNum);
+                      if (divMembers.length === 0) return null;
 
-          <div className="member-grid">
-            {visibleMembers.map((member) => (
-              <article className="member-card" key={member.id}>
-                {member.photoURL ? (
-                  <img
-                    className="member-photo"
-                    src={member.photoURL}
-                    alt={member.name}
-                  />
-                ) : (
-                  <div className="member-placeholder">
-                    {member.name?.charAt(0)?.toUpperCase()}
+                      return (
+                        <div key={divNum} className="tree-division" style={{ marginLeft: "15px", marginTop: "15px", paddingLeft: "15px", borderLeft: "3px solid #ccc" }}>
+                          <h4 style={{ color: "#333", marginBottom: "8px" }}>Division {divNum}</h4>
+                          
+                          {Array.from({ length: 7 }, (_, i) => i + 1).map((genNum) => {
+                            const genMembers = divMembers.filter((m) => Number(m.generation || 1) === genNum);
+                            if (genMembers.length === 0) return null;
+
+                            return (
+                              <div key={genNum} className="tree-generation" style={{ marginLeft: "20px", marginTop: "10px" }}>
+                                <span style={{ fontSize: "0.85rem", fontWeight: "bold", background: "#e2e8f0", padding: "2px 8px", borderRadius: "4px" }}>
+                                  Generation {genNum}
+                                </span>
+                                
+                                <div className="tree-members-row" style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "8px" }}>
+                                  {genMembers.map((member) => (
+                                    <div 
+                                      key={member.id} 
+                                      onClick={() => openEdit(member)}
+                                      style={{ 
+                                        background: "#fff", 
+                                        border: "1px solid #cbd5e1", 
+                                        padding: "8px 12px", 
+                                        borderRadius: "8px", 
+                                        cursor: "pointer",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        gap: "8px",
+                                        boxShadow: "0 1px 3px rgba(0,0,0,0.05)"
+                                      }}
+                                    >
+                                      {member.photoURL ? (
+                                        <img src={member.photoURL} alt={member.name} style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover" }} />
+                                      ) : (
+                                        <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#cbd5e1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem", fontWeight: "bold" }}>
+                                          {member.name?.charAt(0)}
+                                        </div>
+                                      )}
+                                      <div>
+                                        <div style={{ fontSize: "0.9rem", fontWeight: "600" }}>{member.name}</div>
+                                        {member.spouse && <div style={{ fontSize: "0.75rem", color: "#666" }}>m. {member.spouse}</div>}
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
                   </div>
-                )}
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-                <div className="member-info">
-                  <h3>{member.name}</h3>
-                  <p>
-                    Branch {member.branch} · Division {member.division}
-                  </p>
-                  {member.dob && <p>Born: {member.dob}</p>}
-                  {member.spouse && <p>Spouse: {member.spouse}</p>}
-                  {member.parents && <p>Parents: {member.parents}</p>}
-                  {member.children && <p>Children: {member.children}</p>}
-                  {member.phone && <p>Phone: {member.phone}</p>}
-                  {member.email && <p>Email: {member.email}</p>}
-                  {member.bio && <p className="bio">{member.bio}</p>}
+        {/* ========== DIRECTORY MEMBER GRID (Hidden in Tree View) ========== */}
+        {page.type !== "tree" && (
+          <section className="section">
+            <div className="section-title">
+              <div>
+                <h2>
+                  {page.type === "division"
+                    ? "Division members"
+                    : page.type === "branch"
+                    ? "Branch members"
+                    : "Our family members"}
+                </h2>
+                <p className="subheading">Search and view family profiles.</p>
+              </div>
 
-                  {isAdmin && (
-                    <div className="member-actions">
-                      <button onClick={() => openEdit(member)}>Edit</button>
-                      <button
-                        className="danger"
-                        onClick={() => removeMember(member)}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-
-          {visibleMembers.length === 0 && (
-            <div className="empty">
-              <h3>No family members found</h3>
-              <p>Try another search or add the first member.</p>
               {isAdmin && (
-                <button className="primary" onClick={() => openAdd()}>
+                <button className="primary add-button" onClick={() => openAdd()}>
                   + Add member
                 </button>
               )}
             </div>
-          )}
-        </section>
+
+            <input
+              className="search"
+              placeholder="Search family members..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <div className="member-grid">
+              {visibleMembers.map((member) => (
+                <article className="member-card" key={member.id}>
+                  {member.photoURL ? (
+                    <img
+                      className="member-photo"
+                      src={member.photoURL}
+                      alt={member.name}
+                    />
+                  ) : (
+                    <div className="member-placeholder">
+                      {member.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                  )}
+
+                  <div className="member-info">
+                    <h3>{member.name}</h3>
+                    <p>
+                      Branch {member.branch} · Division {member.division} · Gen {member.generation || 1}
+                    </p>
+                    {member.dob && <p>Born: {member.dob}</p>}
+                    {member.spouse && <p>Spouse: {member.spouse}</p>}
+                    {member.parents && <p>Parents: {member.parents}</p>}
+                    {member.children && <p>Children: {member.children}</p>}
+                    {member.phone && <p>Phone: {member.phone}</p>}
+                    {member.email && <p>Email: {member.email}</p>}
+                    {member.bio && <p className="bio">{member.bio}</p>}
+
+                    {isAdmin && (
+                      <div className="member-actions">
+                        <button onClick={() => openEdit(member)}>Edit</button>
+                        <button
+                          className="danger"
+                          onClick={() => removeMember(member)}
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {visibleMembers.length === 0 && (
+              <div className="empty">
+                <h3>No family members found</h3>
+                <p>Try another search or add the first member.</p>
+                {isAdmin && (
+                  <button className="primary" onClick={() => openAdd()}>
+                    + Add member
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       <footer>
@@ -612,6 +713,22 @@ export default function App() {
                   ))}
                 </select>
               </label>
+
+              <label>
+                Generation
+                <select
+                  value={form.generation}
+                  onChange={(e) =>
+                    setForm({ ...form, generation: e.target.value })
+                  }
+                >
+                  {Array.from({ length: 7 }, (_, i) => i + 1).map((g) => (
+                    <option key={g} value={g}>
+                      Gen {g}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             <label>
@@ -625,7 +742,6 @@ export default function App() {
 
                   setPhoto(file);
 
-                  // Show preview
                   const reader = new FileReader();
                   reader.onload = (e) => setPhotoData(e.target.result);
                   reader.readAsDataURL(file);
