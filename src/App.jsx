@@ -27,9 +27,9 @@ const ADMIN_EMAIL = "georgysajanthysseril@gmail.com";
 
 const branches = [
   { id: 1, name: "Thysseril", symbol: "🌳" },
-  { id: 2, name: "Manakalam", symbol: "🌿" },
-  { id: 3, name: "Methikalam", symbol: "🍃" },
-  { id: 4, name: "PathiParambil", symbol: "🌱" },
+  { id: 2, name: "Manakalam", symbol: "🌳" },
+  { id: 3, name: "Methikalam", symbol: "🌳" },
+  { id: 4, name: "PathiParambil", symbol: "🌳" },
 ];
 
 const emptyForm = {
