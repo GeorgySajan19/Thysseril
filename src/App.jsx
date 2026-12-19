@@ -28,9 +28,9 @@ const CLOUD_NAME = "wumiqaqs";
 const UPLOAD_PRESET = "family_photos";
 
 // Put your Jesus image inside `public/jesus.jpg` OR paste its URL here
-const JESUS_IMAGE_URL = "/jesus.jpg";
+const JESUS_IMAGE_URL = "/jesus.png";
 
-// ONLY this email has admin edit/delete/privacy-view access
+// ONLY this email has admin edit/delete access
 const ADMIN_EMAIL = "georgysajanthysseril@gmail.com";
 
 // Upload limits (in bytes)
@@ -39,11 +39,11 @@ const MAX_PDF_BYTES = 15 * 1024 * 1024; // 15 MB
 
 const googleProvider = new GoogleAuthProvider();
 
+// ========== 3 BRANCHES ==========
 const branches = [
   { id: 1, name: "Thysseril", symbol: "🌳" },
-  { id: 2, name: "Manakalam", symbol: "🌳" },
-  { id: 3, name: "Methikalam", symbol: "🌳" },
-  { id: 4, name: "PathiParambil", symbol: "🌳" },
+  { id: 2, name: "Manakalam-Methikalam", symbol: "🌳" },
+  { id: 3, name: "Pathiparambil", symbol: "🌳" },
 ];
 
 const categories = [
@@ -57,8 +57,8 @@ const emptyForm = {
   branch: "1",
   division: "1",
   generation: "1",
-  category: "other", // "father" | "sister" | "other"
-  status: "active", // "active" | "deceased"
+  category: "other",
+  status: "active",
   dob: "",
   phone: "",
   email: "",
@@ -76,19 +76,16 @@ const emptyPostForm = {
   date: "",
 };
 
-// Normalize names cleanly (trim extra spaces)
 function cleanText(value = "") {
   return value.trim().replace(/\s+/g, " ");
 }
 
-// Compress image for preview + upload
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith("image/")) {
       reject(new Error("Please select a valid image file (JPG, PNG, WebP)."));
       return;
     }
-
     if (file.size > MAX_IMAGE_BYTES) {
       reject(new Error("Image is too large. Please keep images under 5 MB."));
       return;
@@ -100,23 +97,17 @@ function compressImage(file) {
     image.onload = () => {
       const maxSize = 1000;
       const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
-
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(image.width * scale);
       canvas.height = Math.round(image.height * scale);
-
       const context = canvas.getContext("2d");
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
       URL.revokeObjectURL(url);
 
       canvas.toBlob(
         (blob) => {
-          if (blob) {
-            resolve(blob);
-          } else {
-            reject(new Error("Could not compress image."));
-          }
+          if (blob) resolve(blob);
+          else reject(new Error("Could not compress image."));
         },
         "image/jpeg",
         0.75
@@ -127,12 +118,10 @@ function compressImage(file) {
       URL.revokeObjectURL(url);
       reject(new Error("Could not process this image."));
     };
-
     image.src = url;
   });
 }
 
-// Upload image or PDF/file to Cloudinary
 async function uploadToCloudinary(file, resourceType = "image") {
   const formData = new FormData();
   formData.append("file", file);
@@ -140,16 +129,12 @@ async function uploadToCloudinary(file, resourceType = "image") {
 
   const response = await fetch(
     `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`,
-    {
-      method: "POST",
-      body: formData,
-    }
+    { method: "POST", body: formData }
   );
 
   if (!response.ok) {
     throw new Error("Upload failed. Check your internet connection or Cloudinary preset.");
   }
-
   const data = await response.json();
   return data.secure_url;
 }
@@ -162,7 +147,7 @@ export default function App() {
   const [moments, setMoments] = useState([]);
   const [achievements, setAchievements] = useState([]);
 
-  // page.type: "home" | "branch" | "division" | "members" | "vocations" | "tree" | "worship" | "magazines" | "moments" | "achievements" | "admin"
+  // page.type: "home" | "branch" | "division" | "members" | "view-family" | "vocations" | "tree" | "worship" | "magazines" | "moments" | "achievements" | "admin"
   const [page, setPage] = useState({ type: "home" });
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -282,7 +267,6 @@ export default function App() {
   async function handleGoogleSignIn() {
     setError("");
     setBusy(true);
-
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
@@ -305,7 +289,7 @@ export default function App() {
   }
 
   // ===== MEMBER CRUD =====
-  // Anyone logged in can ADD new members; ONLY Admin can EDIT or DELETE.
+  // Anyone logged in can ADD; ONLY Admin can EDIT or DELETE.
   function openAdd(
     branch = page.branch || 1,
     division = page.division || 1,
@@ -413,7 +397,6 @@ export default function App() {
   }
 
   // ===== COMMUNITY POSTS CRUD =====
-  // Anyone logged in can UPLOAD/ADD; ONLY Admin can DELETE.
   function openPostModal(type) {
     setPostModalType(type);
     setPostForm(emptyPostForm);
@@ -481,23 +464,12 @@ export default function App() {
     }
   }
 
-  // ===== ADMIN CSV BACKUP EXPORT =====
+  // ===== ADMIN CSV BACKUP =====
   function exportMembersCSV() {
     if (!isAdmin) return;
     const headers = [
-      "Name",
-      "Category",
-      "Status",
-      "Branch",
-      "Division",
-      "Generation",
-      "DOB",
-      "Phone",
-      "Email",
-      "Spouse",
-      "Parents",
-      "Children",
-      "Bio",
+      "Name", "Category", "Status", "Branch", "Division", "Generation",
+      "DOB", "Phone", "Email", "Spouse", "Parents", "Children", "Bio",
     ];
     const escape = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const rows = members.map((m) =>
@@ -544,6 +516,8 @@ export default function App() {
       member.spouse,
       member.parents,
       member.children,
+      member.phone,
+      member.email,
     ]
       .join(" ")
       .toLowerCase()
@@ -576,14 +550,11 @@ export default function App() {
       (m) => Number(m.branch) === branch && Number(m.division) === division
     ).length;
 
+  // ========== MEMBER CARD (everyone can now see phone / email / DOB) ==========
   const renderMemberCard = (member) => (
     <article className="member-card" key={member.id}>
       {member.photoURL ? (
-        <img
-          className="member-photo"
-          src={member.photoURL}
-          alt={member.name}
-        />
+        <img className="member-photo" src={member.photoURL} alt={member.name} />
       ) : (
         <div className="member-placeholder">
           {member.name?.charAt(0)?.toUpperCase()}
@@ -609,6 +580,7 @@ export default function App() {
             </span>
           )}
         </div>
+
         <p>
           {getBranchName(member.branch)} · Division {member.division} · Gen {member.generation || 1}
         </p>
@@ -616,10 +588,10 @@ export default function App() {
         {member.parents && <p>Parents: {member.parents}</p>}
         {member.children && <p>Children: {member.children}</p>}
 
-        {/* Contact details & DOB visible ONLY to Admin for privacy */}
-        {isAdmin && member.dob && <p>Born: {member.dob}</p>}
-        {isAdmin && member.phone && <p>Phone: {member.phone}</p>}
-        {isAdmin && member.email && <p>Email: {member.email}</p>}
+        {/* Now visible to EVERYONE */}
+        {member.dob && <p>Born: {member.dob}</p>}
+        {member.phone && <p>Phone: {member.phone}</p>}
+        {member.email && <p>Email: {member.email}</p>}
 
         {member.bio && <p className="bio">{member.bio}</p>}
 
@@ -661,9 +633,7 @@ export default function App() {
             <div className="member-info">
               <h3>{item.title}</h3>
               {item.subtitle && (
-                <p style={{ fontWeight: "600", color: "#334155" }}>
-                  {item.subtitle}
-                </p>
+                <p style={{ fontWeight: "600", color: "#334155" }}>{item.subtitle}</p>
               )}
               {item.date && <p>Date: {item.date}</p>}
               {item.description && <p className="bio">{item.description}</p>}
@@ -836,7 +806,7 @@ export default function App() {
   // ========== MAIN APP ==========
   return (
     <div className="app">
-      {/* Mobile-friendly horizontally scrollable navbar */}
+      {/* Navbar */}
       <header className="navbar" style={{ flexWrap: "wrap", gap: "10px" }}>
         <button className="brand" onClick={() => navigate({ type: "home" })}>
           🌳 THYSSERIL FAMILY
@@ -853,6 +823,9 @@ export default function App() {
             paddingBottom: "4px",
           }}
         >
+          <button className="secondary" style={{ whiteSpace: "nowrap" }} onClick={() => navigate({ type: "view-family" })}>
+            👨‍👩‍👧‍👦 View Family
+          </button>
           <button className="secondary" style={{ whiteSpace: "nowrap" }} onClick={() => navigate({ type: "members" })}>
             👥 Members
           </button>
@@ -876,11 +849,7 @@ export default function App() {
           </button>
 
           {isAdmin && (
-            <button
-              type="button"
-              style={adminBtnStyle}
-              onClick={() => navigate({ type: "admin" })}
-            >
+            <button type="button" style={adminBtnStyle} onClick={() => navigate({ type: "admin" })}>
               🛡️ Admin Panel
             </button>
           )}
@@ -899,7 +868,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========== ADMIN DASHBOARD (ADMIN ONLY) ========== */}
+        {/* ========== ADMIN DASHBOARD ========== */}
         {page.type === "admin" && isAdmin && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -933,7 +902,7 @@ export default function App() {
                 🛡️ Admin Control Panel
               </h1>
               <p style={{ margin: 0, color: "#cbd5e1", fontSize: "0.95rem" }}>
-                Edit/delete family records, moderate uploads, view private contact details, and export CSV backups.
+                Edit/delete family records, moderate uploads, and export CSV backups.
               </p>
             </div>
 
@@ -1031,7 +1000,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 1: HOME ========== */}
+        {/* ========== HOME ========== */}
         {page.type === "home" && (
           <>
             <section className="hero">
@@ -1057,7 +1026,7 @@ export default function App() {
               <div className="section-title">
                 <div>
                   <h2>Explore our branches</h2>
-                  <p className="subheading">Click a branch to open its divisions.</p>
+                  <p className="subheading">Click a branch to open its 7 divisions.</p>
                 </div>
                 <button className="primary add-button" onClick={() => openAdd()}>
                   + Add member
@@ -1084,6 +1053,12 @@ export default function App() {
               <h2>Family Hub</h2>
               <p className="subheading">Jump directly to any section.</p>
               <div className="branch-grid">
+                <button className="branch-card" onClick={() => navigate({ type: "view-family" })}>
+                  <span className="branch-art">👨‍👩‍👧‍👦</span>
+                  <h3>View Family</h3>
+                  <p>Full directory of everyone</p>
+                  <span>Open →</span>
+                </button>
                 <button className="branch-card" onClick={() => navigate({ type: "worship" })}>
                   <span className="branch-art">🙏</span>
                   <h3>Praise & Worship</h3>
@@ -1113,7 +1088,7 @@ export default function App() {
           </>
         )}
 
-        {/* ========== SCREEN 2: BRANCH (7 Divisions) ========== */}
+        {/* ========== BRANCH (7 Divisions) ========== */}
         {page.type === "branch" && (
           <>
             <section className="page-heading">
@@ -1157,7 +1132,7 @@ export default function App() {
           </>
         )}
 
-        {/* ========== SCREEN 3: DIVISION MEMBERS ========== */}
+        {/* ========== DIVISION MEMBERS ========== */}
         {page.type === "division" && (
           <>
             <section className="page-heading">
@@ -1222,7 +1197,7 @@ export default function App() {
           </>
         )}
 
-        {/* ========== SCREEN 4: ALL MEMBERS ========== */}
+        {/* ========== ALL MEMBERS (by branch filter) ========== */}
         {page.type === "members" && (
           <>
             <section className="page-heading">
@@ -1243,9 +1218,7 @@ export default function App() {
                 <div>
                   <h2>Directory</h2>
                   <p className="subheading">
-                    {isAdmin
-                      ? "Admin view: private phone, email & DOB visible."
-                      : "Contact info (phone, email, DOB) is hidden for family privacy."}
+                    Full details (phone, email, DOB) are visible to all family members.
                   </p>
                 </div>
                 <button className="primary add-button" onClick={() => openAdd(page.branch || 1, 1)}>
@@ -1293,7 +1266,65 @@ export default function App() {
           </>
         )}
 
-        {/* ========== SCREEN 5: FATHERS, SISTERS & OTHERS ========== */}
+        {/* ========== VIEW FAMILY (dedicated full directory) ========== */}
+        {page.type === "view-family" && (
+          <section className="section">
+            <button className="back" onClick={() => navigate({ type: "home" })}>
+              ← Back to Home
+            </button>
+
+            <div className="section-title" style={{ marginTop: "10px" }}>
+              <div>
+                <h2>👨‍👩‍👧‍👦 View Family</h2>
+                <p className="subheading">
+                  Complete family directory. Everyone can see all details (phone, email, DOB, etc.).
+                </p>
+              </div>
+              <button className="primary add-button" onClick={() => openAdd()}>
+                + Add member
+              </button>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "14px" }}>
+              {[
+                { id: "all", label: "All" },
+                { id: "father", label: "Fathers" },
+                { id: "sister", label: "Sisters" },
+                { id: "other", label: "Others" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={categoryFilter === tab.id ? "primary" : "secondary"}
+                  style={{ padding: "6px 14px", borderRadius: "99px" }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <input
+              className="search"
+              placeholder="Search by name, phone, email, spouse, parents..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <div className="member-grid">
+              {visibleMembers.map(renderMemberCard)}
+            </div>
+
+            {visibleMembers.length === 0 && (
+              <div className="empty">
+                <h3>No matching members found</h3>
+                <p>Try clearing your search or add a new member.</p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ========== VOCATIONS ========== */}
         {page.type === "vocations" && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -1345,7 +1376,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 6: PRAISE & WORSHIP (Anyone can add, Admin deletes) ========== */}
+        {/* ========== WORSHIP ========== */}
         {page.type === "worship" && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -1370,7 +1401,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 7: FAMILY MAGAZINES (Anyone can upload, Admin deletes) ========== */}
+        {/* ========== MAGAZINES ========== */}
         {page.type === "magazines" && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -1395,7 +1426,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 8: MEMORABLE MOMENTS (Anyone can add, Admin deletes) ========== */}
+        {/* ========== MOMENTS ========== */}
         {page.type === "moments" && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -1420,7 +1451,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 9: ACHIEVEMENTS (Anyone can add, Admin deletes) ========== */}
+        {/* ========== ACHIEVEMENTS ========== */}
         {page.type === "achievements" && (
           <section className="section">
             <button className="back" onClick={() => navigate({ type: "home" })}>
@@ -1445,7 +1476,7 @@ export default function App() {
           </section>
         )}
 
-        {/* ========== SCREEN 10: FAMILY TREE ========== */}
+        {/* ========== FAMILY TREE (up to Gen 10) ========== */}
         {page.type === "tree" && (
           <section className="section">
             <div className="section-title">
@@ -1455,7 +1486,7 @@ export default function App() {
                 </button>
                 <h2>Thysseril Family Tree</h2>
                 <p className="subheading">
-                  Hierarchical view organized by Branch, Division, and Generation (1–7).
+                  Hierarchical view organized by Branch → Division → Generation (1–10).
                 </p>
               </div>
             </div>
@@ -1464,31 +1495,58 @@ export default function App() {
               {branches.map((branchObj) => {
                 const branchMembers = members.filter((m) => Number(m.branch) === branchObj.id);
                 return (
-                  <div key={branchObj.id} className="tree-branch-card" style={{ background: "#f9f9f9", padding: "20px", borderRadius: "12px", border: "1px solid #e0e0e0" }}>
+                  <div
+                    key={branchObj.id}
+                    className="tree-branch-card"
+                    style={{ background: "#f9f9f9", padding: "20px", borderRadius: "12px", border: "1px solid #e0e0e0" }}
+                  >
                     <h3 style={{ fontSize: "1.4rem", marginBottom: "10px" }}>
                       {branchObj.symbol} {branchObj.name} Branch
                     </h3>
-                    <p style={{ color: "#666", marginBottom: "15px" }}>{branchMembers.length} Total Members</p>
+                    <p style={{ color: "#666", marginBottom: "15px" }}>
+                      {branchMembers.length} Total Members
+                    </p>
 
                     {Array.from({ length: 7 }, (_, i) => i + 1).map((divNum) => {
                       const divMembers = branchMembers.filter((m) => Number(m.division) === divNum);
                       if (divMembers.length === 0) return null;
 
                       return (
-                        <div key={divNum} className="tree-division" style={{ marginLeft: "15px", marginTop: "15px", paddingLeft: "15px", borderLeft: "3px solid #ccc" }}>
+                        <div
+                          key={divNum}
+                          className="tree-division"
+                          style={{ marginLeft: "15px", marginTop: "15px", paddingLeft: "15px", borderLeft: "3px solid #ccc" }}
+                        >
                           <h4 style={{ color: "#333", marginBottom: "8px" }}>Division {divNum}</h4>
 
-                          {Array.from({ length: 7 }, (_, i) => i + 1).map((genNum) => {
-                            const genMembers = divMembers.filter((m) => Number(m.generation || 1) === genNum);
+                          {Array.from({ length: 10 }, (_, i) => i + 1).map((genNum) => {
+                            const genMembers = divMembers.filter(
+                              (m) => Number(m.generation || 1) === genNum
+                            );
                             if (genMembers.length === 0) return null;
 
                             return (
-                              <div key={genNum} className="tree-generation" style={{ marginLeft: "20px", marginTop: "10px" }}>
-                                <span style={{ fontSize: "0.85rem", fontWeight: "bold", background: "#e2e8f0", padding: "2px 8px", borderRadius: "4px" }}>
+                              <div
+                                key={genNum}
+                                className="tree-generation"
+                                style={{ marginLeft: "20px", marginTop: "10px" }}
+                              >
+                                <span
+                                  style={{
+                                    fontSize: "0.85rem",
+                                    fontWeight: "bold",
+                                    background: "#e2e8f0",
+                                    padding: "2px 8px",
+                                    borderRadius: "4px",
+                                  }}
+                                >
                                   Generation {genNum}
                                 </span>
 
-                                <div className="tree-members-row" style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "8px" }}>
+                                <div
+                                  className="tree-members-row"
+                                  style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "8px" }}
+                                >
                                   {genMembers.map((member) => (
                                     <div
                                       key={member.id}
@@ -1505,9 +1563,25 @@ export default function App() {
                                       }}
                                     >
                                       {member.photoURL ? (
-                                        <img src={member.photoURL} alt={member.name} style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover" }} />
+                                        <img
+                                          src={member.photoURL}
+                                          alt={member.name}
+                                          style={{ width: 30, height: 30, borderRadius: "50%", objectFit: "cover" }}
+                                        />
                                       ) : (
-                                        <div style={{ width: 30, height: 30, borderRadius: "50%", background: "#cbd5e1", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.8rem", fontWeight: "bold" }}>
+                                        <div
+                                          style={{
+                                            width: 30,
+                                            height: 30,
+                                            borderRadius: "50%",
+                                            background: "#cbd5e1",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            fontSize: "0.8rem",
+                                            fontWeight: "bold",
+                                          }}
+                                        >
                                           {member.name?.charAt(0)}
                                         </div>
                                       )}
@@ -1515,7 +1589,11 @@ export default function App() {
                                         <div style={{ fontSize: "0.9rem", fontWeight: "600" }}>
                                           {member.name} {member.status === "deceased" ? "†" : ""}
                                         </div>
-                                        {member.spouse && <div style={{ fontSize: "0.75rem", color: "#666" }}>m. {member.spouse}</div>}
+                                        {member.spouse && (
+                                          <div style={{ fontSize: "0.75rem", color: "#666" }}>
+                                            m. {member.spouse}
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   ))}
@@ -1539,7 +1617,7 @@ export default function App() {
         <p>Our roots. Our people. Our story.</p>
       </footer>
 
-      {/* ========== COMMUNITY POST MODAL (ANY SIGNED-IN USER) ========== */}
+      {/* ========== COMMUNITY POST MODAL ========== */}
       {postModalType && (
         <div className="modal-backdrop">
           <form className="modal" onSubmit={savePost}>
@@ -1644,7 +1722,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ========== ADD / EDIT MEMBER MODAL (ANYONE ADDS, ADMIN EDITS) ========== */}
+      {/* ========== ADD / EDIT MEMBER MODAL ========== */}
       {modal && (!editing || isAdmin) && (
         <div className="modal-backdrop">
           <form className="modal" onSubmit={saveMember}>
@@ -1731,7 +1809,7 @@ export default function App() {
                   value={form.generation}
                   onChange={(e) => setForm({ ...form, generation: e.target.value })}
                 >
-                  {Array.from({ length: 7 }, (_, i) => i + 1).map((g) => (
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((g) => (
                     <option key={g} value={g}>
                       Gen {g}
                     </option>
@@ -1773,7 +1851,7 @@ export default function App() {
 
             <div className="form-row">
               <label>
-                Date of birth (Admin only view)
+                Date of birth
                 <input
                   type="date"
                   value={form.dob}
@@ -1781,7 +1859,7 @@ export default function App() {
                 />
               </label>
               <label>
-                Phone (Admin only view)
+                Phone
                 <input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -1790,7 +1868,7 @@ export default function App() {
             </div>
 
             <label>
-              Email (Admin only view)
+              Email
               <input
                 type="email"
                 value={form.email}
