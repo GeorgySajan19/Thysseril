@@ -39,12 +39,55 @@ const MAX_PDF_BYTES = 15 * 1024 * 1024; // 15 MB
 
 const googleProvider = new GoogleAuthProvider();
 
-// ========== 3 BRANCHES ==========
+// ========== 3 MAIN BRANCHES ==========
+// Thysseril (Varky) → 4 sub-branches
+// Manakalam-Methikalam (Luka) → 5 sub-branches
+// Pathiparambil → 3 sub-branches: A (Varky), B (Ouyseph), C (Matthayi)
 const branches = [
-  { id: 1, name: "Thysseril", symbol: "🌳" },
-  { id: 2, name: "Manakalam-Methikalam", symbol: "🌳" },
-  { id: 3, name: "Pathiparambil", symbol: "🌳" },
+  {
+    id: 1,
+    name: "Thysseril",
+    symbol: "🌳",
+    founder: "Varky",
+    divisions: 4,
+  },
+  {
+    id: 2,
+    name: "Manakalam-Methikalam",
+    symbol: "🌳",
+    founder: "Luka",
+    divisions: 5,
+  },
+  {
+    id: 3,
+    name: "Pathiparambil",
+    symbol: "🌳",
+    founder: null,
+    divisions: 3,
+    divisionNames: [
+      "Pathiparambil A (Varky)",
+      "Pathiparambil B (Ouyseph)",
+      "Pathiparambil C (Matthayi)",
+    ],
+  },
 ];
+
+function getBranch(id) {
+  return branches.find((b) => b.id === Number(id));
+}
+
+function getDivisionCount(branchId) {
+  return getBranch(branchId)?.divisions || 1;
+}
+
+function getDivisionLabel(branchId, divisionNum) {
+  const branch = getBranch(branchId);
+  if (!branch) return `Division ${divisionNum}`;
+  if (branch.divisionNames && branch.divisionNames[divisionNum - 1]) {
+    return branch.divisionNames[divisionNum - 1];
+  }
+  return `Division ${divisionNum}`;
+}
 
 const categories = [
   { id: "father", label: "Father (Priest)" },
@@ -503,8 +546,7 @@ export default function App() {
   }
 
   const getCategory = (member) => member.category || "other";
-  const getBranchName = (id) =>
-    branches.find((b) => b.id === Number(id))?.name || `Branch ${id}`;
+  const getBranchName = (id) => getBranch(id)?.name || `Branch ${id}`;
 
   const fathersList = members.filter((m) => getCategory(m) === "father");
   const sistersList = members.filter((m) => getCategory(m) === "sister");
@@ -582,7 +624,7 @@ export default function App() {
         </div>
 
         <p>
-          {getBranchName(member.branch)} · Division {member.division} · Gen {member.generation || 1}
+          {getBranchName(member.branch)} · {getDivisionLabel(member.branch, member.division)} · Gen {member.generation || 1}
         </p>
         {member.spouse && <p>Spouse: {member.spouse}</p>}
         {member.parents && <p>Parents: {member.parents}</p>}
@@ -980,7 +1022,7 @@ export default function App() {
                           {getCategory(m)} {m.status === "deceased" ? "(Deceased)" : ""}
                         </td>
                         <td style={{ padding: "12px" }}>
-                          {getBranchName(m.branch)} · D{m.division}
+                          {getBranchName(m.branch)} · {getDivisionLabel(m.branch, m.division)}
                         </td>
                         <td style={{ padding: "12px" }}>{m.phone || "—"}</td>
                         <td style={{ padding: "12px", display: "flex", gap: "8px" }}>
@@ -1026,7 +1068,9 @@ export default function App() {
               <div className="section-title">
                 <div>
                   <h2>Explore our branches</h2>
-                  <p className="subheading">Click a branch to open its 7 divisions.</p>
+                  <p className="subheading">
+                    Thysseril (4) · Manakalam-Methikalam (5) · Pathiparambil (3). Generations 1–10.
+                  </p>
                 </div>
                 <button className="primary add-button" onClick={() => openAdd()}>
                   + Add member
@@ -1042,7 +1086,14 @@ export default function App() {
                   >
                     <span className="branch-art">{branch.symbol}</span>
                     <h3>{branch.name}</h3>
-                    <p>{countForBranch(branch.id)} members</p>
+                    {branch.founder && (
+                      <p style={{ fontSize: "0.85rem", color: "#64748b", margin: "2px 0" }}>
+                        {branch.founder}
+                      </p>
+                    )}
+                    <p>
+                      {countForBranch(branch.id)} members · {branch.divisions} sub-branches
+                    </p>
                     <span>Open branch →</span>
                   </button>
                 ))}
@@ -1088,7 +1139,7 @@ export default function App() {
           </>
         )}
 
-        {/* ========== BRANCH (7 Divisions) ========== */}
+        {/* ========== BRANCH (dynamic divisions) ========== */}
         {page.type === "branch" && (
           <>
             <section className="page-heading">
@@ -1096,12 +1147,17 @@ export default function App() {
                 ← Back to Home
               </button>
               <p className="eyebrow">THYSSERIL FAMILY</p>
-              <h1>{getBranchName(page.branch)} Branch</h1>
+              <h1>
+                {getBranchName(page.branch)} Branch
+                {getBranch(page.branch)?.founder ? ` · ${getBranch(page.branch).founder}` : ""}
+              </h1>
             </section>
 
             <section className="section">
               <div className="section-title">
-                <h2>Choose a division</h2>
+                <h2>
+                  Choose a sub-branch ({getDivisionCount(page.branch)} total)
+                </h2>
                 <button
                   className="secondary"
                   onClick={() => navigate({ type: "members", branch: page.branch })}
@@ -1110,23 +1166,25 @@ export default function App() {
                 </button>
               </div>
               <div className="division-grid">
-                {Array.from({ length: 7 }, (_, i) => i + 1).map((division) => (
-                  <button
-                    className="division-card"
-                    key={division}
-                    onClick={() =>
-                      navigate({
-                        type: "division",
-                        branch: page.branch,
-                        division,
-                      })
-                    }
-                  >
-                    <span>Division {division}</span>
-                    <small>{countForDivision(page.branch, division)} members</small>
-                    <b>→</b>
-                  </button>
-                ))}
+                {Array.from({ length: getDivisionCount(page.branch) }, (_, i) => i + 1).map(
+                  (division) => (
+                    <button
+                      className="division-card"
+                      key={division}
+                      onClick={() =>
+                        navigate({
+                          type: "division",
+                          branch: page.branch,
+                          division,
+                        })
+                      }
+                    >
+                      <span>{getDivisionLabel(page.branch, division)}</span>
+                      <small>{countForDivision(page.branch, division)} members</small>
+                      <b>→</b>
+                    </button>
+                  )
+                )}
               </div>
             </section>
           </>
@@ -1143,13 +1201,15 @@ export default function App() {
                 ← Back to {getBranchName(page.branch)}
               </button>
               <p className="eyebrow">THYSSERIL FAMILY</p>
-              <h1>{getBranchName(page.branch)} · Division {page.division}</h1>
+              <h1>
+                {getBranchName(page.branch)} · {getDivisionLabel(page.branch, page.division)}
+              </h1>
             </section>
 
             <section className="section">
               <div className="section-title">
                 <div>
-                  <h2>Division members</h2>
+                  <h2>Members in this sub-branch</h2>
                   <p className="subheading">Search members or add someone new to this division.</p>
                 </div>
                 <button className="primary add-button" onClick={() => openAdd(page.branch, page.division)}>
@@ -1486,7 +1546,8 @@ export default function App() {
                 </button>
                 <h2>Thysseril Family Tree</h2>
                 <p className="subheading">
-                  Hierarchical view organized by Branch → Division → Generation (1–10).
+                  Hierarchical view: Branch → Sub-branch → Generation (1–10).
+                  Thysseril has 4, Manakalam-Methikalam has 5, Pathiparambil has 3.
                 </p>
               </div>
             </div>
@@ -1502,12 +1563,13 @@ export default function App() {
                   >
                     <h3 style={{ fontSize: "1.4rem", marginBottom: "10px" }}>
                       {branchObj.symbol} {branchObj.name} Branch
+                      {branchObj.founder ? ` · ${branchObj.founder}` : ""}
                     </h3>
                     <p style={{ color: "#666", marginBottom: "15px" }}>
-                      {branchMembers.length} Total Members
+                      {branchMembers.length} Total Members · {branchObj.divisions} sub-branches
                     </p>
 
-                    {Array.from({ length: 7 }, (_, i) => i + 1).map((divNum) => {
+                    {Array.from({ length: branchObj.divisions }, (_, i) => i + 1).map((divNum) => {
                       const divMembers = branchMembers.filter((m) => Number(m.division) === divNum);
                       if (divMembers.length === 0) return null;
 
@@ -1517,7 +1579,9 @@ export default function App() {
                           className="tree-division"
                           style={{ marginLeft: "15px", marginTop: "15px", paddingLeft: "15px", borderLeft: "3px solid #ccc" }}
                         >
-                          <h4 style={{ color: "#333", marginBottom: "8px" }}>Division {divNum}</h4>
+                          <h4 style={{ color: "#333", marginBottom: "8px" }}>
+                            {getDivisionLabel(branchObj.id, divNum)}
+                          </h4>
 
                           {Array.from({ length: 10 }, (_, i) => i + 1).map((genNum) => {
                             const genMembers = divMembers.filter(
@@ -1779,27 +1843,39 @@ export default function App() {
                 Branch
                 <select
                   value={form.branch}
-                  onChange={(e) => setForm({ ...form, branch: e.target.value })}
+                  onChange={(e) => {
+                    const newBranch = e.target.value;
+                    const maxDiv = getDivisionCount(newBranch);
+                    const currentDiv = Number(form.division);
+                    setForm({
+                      ...form,
+                      branch: newBranch,
+                      division: currentDiv > maxDiv ? "1" : form.division,
+                    });
+                  }}
                 >
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
+                      {b.founder ? ` (${b.founder})` : ""}
                     </option>
                   ))}
                 </select>
               </label>
 
               <label>
-                Division
+                Sub-branch / Division
                 <select
                   value={form.division}
                   onChange={(e) => setForm({ ...form, division: e.target.value })}
                 >
-                  {Array.from({ length: 7 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      Division {d}
-                    </option>
-                  ))}
+                  {Array.from({ length: getDivisionCount(form.branch) }, (_, i) => i + 1).map(
+                    (d) => (
+                      <option key={d} value={d}>
+                        {getDivisionLabel(form.branch, d)}
+                      </option>
+                    )
+                  )}
                 </select>
               </label>
 
