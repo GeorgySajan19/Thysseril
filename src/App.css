@@ -235,6 +235,8 @@ button {
   font-size: 0.95rem;
   transition: var(--transition);
   background: var(--white);
+  color: #1a3c34;          /* dark green – typed text visible */
+  caret-color: #1a3c34;
 }
 
 .login-card input:focus {
@@ -653,6 +655,8 @@ button {
   margin-bottom: 10px;
   transition: var(--transition);
   box-shadow: 0 3px 12px rgba(26, 60, 52, 0.04);
+  color: #1a3c34;          /* dark green – typed text visible */
+  caret-color: #1a3c34;
 }
 
 .search:focus {
@@ -762,6 +766,8 @@ button {
   font-family: inherit;
   transition: var(--transition);
   background: var(--white);
+  color: #1a3c34;          /* dark green – typed text visible */
+  caret-color: #1a3c34;
 }
 
 .modal input:focus,
@@ -899,4 +905,12 @@ html {
 ::selection {
   background: rgba(45, 90, 74, 0.2);
   color: var(--green-dark);
+}
+
+/* Placeholders – readable */
+input::placeholder,
+textarea::placeholder,
+.search::placeholder {
+  color: #6b5e54;
+  opacity: 1;
 }
